@@ -11,6 +11,7 @@ interface ImportMetaEnv {
   readonly VITE_POSTHOG_KEY?: string
   readonly VITE_POSTHOG_HOST?: string
   readonly VITE_HF_TOKEN?: string
+  readonly VITE_DISCOVERY_MODE?: string
 }
 
 interface ImportMeta {

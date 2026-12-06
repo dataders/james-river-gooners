@@ -23,6 +23,7 @@ import { DEFAULT_LOCATION, DEFAULT_RADIUS_MILES } from './utils/distance'
 import { overlayEnrichment } from './utils/enrichment'
 import { syncUrlParam, pushUrlParam, readParam, readBoolParam, URL_PARAMS, ITEM_PANEL_STATE } from './utils/urlState'
 import { captureEvent } from './lib/telemetry'
+import { isVectorDiscoveryEnabled } from './lib/supabase'
 import { ArsenalTrivia } from './components/ArsenalTrivia'
 import { SortBar } from './components/SortBar'
 import { SearchBar } from './components/SearchBar'
@@ -362,7 +363,7 @@ export default function App() {
     [items, baselineExcludedGroups, baselineExcludedCategories]
   )
 
-  const hasForYouSignal = favoriteItems.length > 0 || bidItems.length > 0
+  const hasForYouSignal = isVectorDiscoveryEnabled && (favoriteItems.length > 0 || bidItems.length > 0)
 
   // Compute the taste ranking whenever the user has any signal — not just while
   // the For You sort is active — so the scores are already in hand when the
