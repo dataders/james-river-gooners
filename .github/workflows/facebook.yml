@@ -1,15 +1,13 @@
 name: Scrape Facebook Marketplace
 
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       limit:
         description: 'Max Facebook listings per active/sold search'
         required: false
         type: string
-        default: '60'
+        default: '10'
 
 permissions:
   contents: read
@@ -22,9 +20,8 @@ jobs:
       APIFY_API_KEY: ${{ secrets.APIFY_API_KEY }}
       SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      GOONERS_ENRICHMENT: '1'
-      FACEBOOK_LIMIT: ${{ inputs.limit || '60' }}
+      GOONERS_ENRICHMENT: '0'
+      FACEBOOK_LIMIT: ${{ inputs.limit || '10' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -35,6 +32,5 @@ jobs:
         run: |
           cd scraper
           uv run --with requests --with pyarrow --with pyyaml --with beautifulsoup4 \
-            --with openai --with pillow \
             --with 'pydantic-settings>=2,<3' \
             python rescrape_all.py --source facebook --facebook-limit "$FACEBOOK_LIMIT"

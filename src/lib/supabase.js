@@ -23,6 +23,7 @@ const url = import.meta.env.VITE_SUPABASE_URL
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
 export const isSupabaseConfigured = Boolean(url && publishableKey)
+export const isVectorDiscoveryEnabled = import.meta.env.VITE_DISCOVERY_MODE !== 'keyword'
 
 // Gate on `url && publishableKey` (not the derived isSupabaseConfigured) so
 // createClient sees `string`, not `string | undefined`. The result is cast to

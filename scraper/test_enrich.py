@@ -974,6 +974,20 @@ class EstimateCostTests(unittest.TestCase):
         )
         self.assertAlmostEqual(out["est_cost_usd"], round(expected, 2), places=2)
 
+    def test_text_only_estimate_needs_no_client(self):
+        from unittest import mock
+
+        import enrich
+
+        with (
+            mock.patch.object(enrich, "_text_only", return_value=True),
+            mock.patch.object(enrich, "_fetch_chunk_images") as fetch_images,
+        ):
+            out = enrich.estimate_enrichment_cost(None, [{"id": "1", "title": "Drill"}])
+        self.assertEqual(out["lots"], 1)
+        self.assertGreater(out["avg_input_tokens"], 0)
+        fetch_images.assert_not_called()
+
     def test_batch_is_half_of_standard(self):
         from unittest import mock
 

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect, useRef } from 'react'
-import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { supabase, isSupabaseConfigured, isVectorDiscoveryEnabled } from '../lib/supabase'
 import { compositeKey } from '../utils/itemKey'
 
 const TOP_K = 150
@@ -66,6 +66,7 @@ export function useSemanticSearch(query) {
   // the majority of visits that never use semantic search.
   const [activated, setActivated] = useState(Boolean(query))
   const [semanticStatus, setSemanticStatus] = useState(() => {
+    if (!isVectorDiscoveryEnabled) return 'idle'
     if (!isSupabaseConfigured) return 'error'
     // iOS uses the HF API — no Worker warm-up, always ready.
     if (isIOS) return 'ready'
@@ -78,12 +79,12 @@ export function useSemanticSearch(query) {
 
   // Flip activation on the first non-empty query (one-way latch).
   useEffect(() => {
-    if (query) setActivated(true)
+    if (isVectorDiscoveryEnabled && query) setActivated(true)
   }, [query])
 
   // Desktop: spin up the Worker once the user first searches; clean up on unmount.
   useEffect(() => {
-    if (!isSupabaseConfigured || isIOS || !activated) return
+    if (!isVectorDiscoveryEnabled || !isSupabaseConfigured || isIOS || !activated) return
     setSemanticStatus(prev => (prev === 'idle' ? 'loading' : prev))
     const worker = new Worker(
       new URL('../workers/nomicEncoder.js', import.meta.url),
@@ -139,7 +140,7 @@ export function useSemanticSearch(query) {
 
   // iOS: embed via HF API + call match_lots directly from the browser.
   useEffect(() => {
-    if (!isIOS || !isSupabaseConfigured) return
+    if (!isVectorDiscoveryEnabled || !isIOS || !isSupabaseConfigured) return
     if (!query) {
       setLastSemanticIds(null)
       return
