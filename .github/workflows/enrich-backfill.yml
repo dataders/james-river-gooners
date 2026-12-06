@@ -15,23 +15,24 @@ on:
   workflow_dispatch:
     inputs:
       safe_ids:
-        description: 'Space-separated auction safeIds to enrich (blank = all active + archive)'
+        description: 'Space-separated auction safe IDs to inspect or enrich'
         required: false
         type: string
       estimate_only:
         description: 'Pre-flight only — count tokens on a sample and print the estimated cost, do not enrich'
         required: false
         type: boolean
-        default: false
+        default: true
       text_only:
         description: 'Text-only — drop photos, enrich from the lot text alone (much cheaper; for text-derivable fields)'
         required: false
         type: boolean
-        default: false
+        default: true
       limit:
-        description: 'Cap the number of lots enriched (a small validation slice; blank = no cap)'
+        description: 'Maximum lots for a paid run (1–50)'
         required: false
         type: string
+        default: '10'
 
 permissions:
   contents: read
@@ -69,6 +70,11 @@ jobs:
             echo "SUPABASE_SECRET_KEY not set — cannot read/write Supabase"
             exit 1
           fi
+          read -r -a safe_id_args <<< "${GOONERS_ENRICH_SAFE_IDS}"
+          if (( ${#safe_id_args[@]} == 0 )); then
+            echo "::error::Select at least one auction before estimating or enriching"
+            exit 1
+          fi
           args=(--batch --from-supabase)
           if [ "${GOONERS_ENRICH_ESTIMATE_ONLY}" = "true" ]; then
             args+=(--estimate-only)
@@ -76,9 +82,12 @@ jobs:
           if [ "${GOONERS_ENRICH_TEXT_ONLY}" = "true" ]; then
             args+=(--text-only)
           fi
-          if [ -n "${GOONERS_ENRICH_LIMIT}" ]; then
-            args+=(--limit "${GOONERS_ENRICH_LIMIT}")
+          if [ "${GOONERS_ENRICH_ESTIMATE_ONLY}" != "true" ]; then
+            if [[ ! "$GOONERS_ENRICH_LIMIT" =~ ^([1-9]|[1-4][0-9]|50)$ ]]; then
+              echo "::error::Paid enrichment requires a limit from 1 through 50 lots"
+              exit 1
+            fi
+            args+=(--limit "$GOONERS_ENRICH_LIMIT")
           fi
-          read -r -a safe_id_args <<< "${GOONERS_ENRICH_SAFE_IDS}"
           uv run --with openai --with requests --with pillow \
             python enrich.py "${args[@]}" "${safe_id_args[@]}"

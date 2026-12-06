@@ -6,8 +6,7 @@ name: eBay Comps Smoke Test
 # lapsed SoldComps API key, etc.). It writes nothing to the repo.
 #
 # It is intentionally NOT a required check on every PR — it depends on the live
-# eBay / SoldComps response, so it runs on a schedule and on demand instead of
-# blocking unrelated PRs.
+# eBay / SoldComps response and can consume paid requests, so run it explicitly.
 
 on:
   workflow_dispatch:
@@ -17,8 +16,6 @@ on:
         required: false
         type: string
         default: '1'
-  schedule:
-    - cron: '0 7 * * 1'  # weekly, Monday 07:00 UTC
 
 permissions:
   contents: read

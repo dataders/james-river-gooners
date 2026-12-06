@@ -10,20 +10,20 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Test only — fetch but do not commit'
+        description: 'Plan only — do not request sold comps'
         required: false
         type: boolean
-        default: false
+        default: true
       limit:
         description: 'Max number of items to attempt this run'
         required: false
         type: string
-        default: '2000'
+        default: '10'
       max_queries:
-        description: 'Hard cap on requests this run (0 = none; monthly budget still applies)'
+        description: 'Hard cap on requests this run (monthly budget still applies)'
         required: false
         type: string
-        default: '0'
+        default: '10'
       monthly_budget:
         description: 'Shared monthly request ceiling across all runs (0 disables; matches the SoldComps plan). The provider X-Usage-* header is the authoritative stop.'
         required: false
@@ -163,6 +163,10 @@ jobs:
                 --monthly-budget "${GOONERS_EBAY_COMPS_MONTHLY_BUDGET_INPUT}" \
                 --queries-per-item "${GOONERS_EBAY_COMPS_QUERIES_PER_ITEM_INPUT}" $SKIP_FLAG $PACING_FLAG
           else
+            if [[ ! "$GOONERS_EBAY_COMPS_MAX_QUERIES_INPUT" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::Set a positive max_queries for a live comps refresh"
+              exit 1
+            fi
             uv run --with requests --with beautifulsoup4 --with pyarrow --with 'duckdb==1.5.2' --with posthog \
               --with 'pydantic-settings>=2,<3' \
               python ebay_comps.py fetch-direct \
@@ -174,7 +178,7 @@ jobs:
           fi
 
       - name: Commit and push
-        if: ${{ inputs.dry_run != 'true' }}
+        if: ${{ !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
