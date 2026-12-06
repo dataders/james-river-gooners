@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: auction-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   scrape:
     runs-on: ubuntu-latest
@@ -52,9 +56,7 @@ jobs:
       - name: Scrape Cannon's (Maxanet) auctions
         id: scrape_maxanet
         continue-on-error: true
-        # 45 min was too tight: with enrichment now reused (enrichment_seen cache)
-        # the remaining per-auction cost is MotherDuck snapshot appends + bid
-        # history across ~23 auctions, which ran ~45m13s. Bumped for headroom.
+        # Large catalogs can spend several minutes on per-lot bid history.
         timeout-minutes: 60
         run: |
           cd scraper

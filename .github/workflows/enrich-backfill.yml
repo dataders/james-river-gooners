@@ -62,8 +62,8 @@ jobs:
           GOONERS_ENRICH_LIMIT: ${{ inputs.limit }}
         run: |
           cd scraper
-          if [ -z "${OPENAI_API_KEY:-}" ]; then
-            echo "OPENAI_API_KEY not set — cannot enrich"
+          if [[ -z "${OPENAI_API_KEY:-}" && ( "$GOONERS_ENRICH_ESTIMATE_ONLY" != "true" || "$GOONERS_ENRICH_TEXT_ONLY" != "true" ) ]]; then
+            echo "::error::Set OPENAI_API_KEY for enrichment or provider-counted photo estimates"
             exit 1
           fi
           if [ -z "${SUPABASE_SECRET_KEY:-}" ]; then

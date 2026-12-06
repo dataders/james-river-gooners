@@ -1444,23 +1444,30 @@ def estimate_enrichment_cost(
     batch: bool = True,
     sample_size: int = ESTIMATE_SAMPLE,
 ) -> dict:
-    """Pre-flight cost estimate for enriching ``to_enrich`` — counts input tokens
-    on a spread sample (real content incl. inlined images, via ``count_tokens``)
-    and extrapolates to the full set. Output tokens are a small bounded constant
-    (the v4 JSON). Prints a one-line summary; never spends on completions."""
+    """Estimate from a spread sample without running enrichment completions.
+
+    Text-only previews use an approximate local token count. Photo estimates
+    use the provider tokenizer on the actual image inputs.
+    """
     n = len(to_enrich)
-    if n == 0 or client is None:
+    if n == 0:
         print("  enrich: cost estimate — 0 lots to enrich ($0.00)")
         return {"lots": 0, "avg_input_tokens": 0, "est_cost_usd": 0.0}
     step = max(1, n // sample_size)
     sample = to_enrich[::step][:sample_size]
-    images = _fetch_chunk_images(sample)
+    local = _text_only()
+    images = {} if local else _fetch_chunk_images(sample)
     counts = []
     for item in sample:
+        params = build_request_params(
+            item, content=build_content_inline(item, images.get(id(item), []))
+        )
+        if local:
+            # Include the instructions and output schema as well as the lot text.
+            payload = json.dumps(params, ensure_ascii=False).encode("utf-8")
+            counts.append((len(payload) + 3) // 4)
+            continue
         try:
-            params = build_request_params(
-                item, content=build_content_inline(item, images.get(id(item), []))
-            )
             ct = client.responses.input_tokens.count(
                 model=params["model"],
                 instructions=params["instructions"],
@@ -1471,24 +1478,22 @@ def estimate_enrichment_cost(
             counts.append(int(ct.input_tokens))
         except Exception as exc:  # noqa: BLE001 — estimate is best-effort
             print(
-                f"  enrich: token count failed for a sample lot ({exc})",
+                f"  enrich: provider token count failed ({type(exc).__name__})",
                 file=sys.stderr,
             )
     if not counts:
-        print(
-            "  enrich: cost estimate unavailable (token counting failed)",
-            file=sys.stderr,
-        )
-        return {"lots": n, "avg_input_tokens": 0, "est_cost_usd": 0.0}
+        print("  enrich: cost estimate unavailable", file=sys.stderr)
+        return {"lots": n, "avg_input_tokens": 0, "est_cost_usd": None}
     avg_in = sum(counts) / len(counts)
     discount = 0.5 if batch else 1.0
     in_cost = avg_in * n / 1e6 * PRICE_IN_PER_MTOK * discount
     out_cost = ESTIMATE_OUTPUT_TOKENS * n / 1e6 * PRICE_OUT_PER_MTOK * discount
     total = in_cost + out_cost
     rate = "batch (50% off)" if batch else "standard"
+    method = "local approximation" if local else "provider token count"
     print(
         f"  enrich: cost estimate — {n} lots to enrich, ~{avg_in:.0f} input tok/lot "
-        f"(sampled {len(counts)}); ~${total:.2f} at {rate} rate "
+        f"(sampled {len(counts)}, {method}); ~${total:.2f} at {rate} rate "
         f"(input ${in_cost:.2f} + output ${out_cost:.2f}, {_EnrichmentSettings().model})"
     )
     return {
@@ -1510,14 +1515,15 @@ def _backfill_from_supabase(
     are reused without re-paying for an API call. Enriched results are upserted
     back to ``lot_enrichment`` via ``maybe_export_enrichment``.
     """
-    if not is_enrichment_enabled():
+    local_estimate = estimate_only and _text_only()
+    if not local_estimate and not is_enrichment_enabled():
         print(
             "Enrichment disabled. Set GOONERS_ENRICHMENT=1 and OPENAI_API_KEY.",
             file=sys.stderr,
         )
         return 1
-    client = _make_client()
-    if client is None:
+    client = None if local_estimate else _make_client()
+    if not local_estimate and client is None:
         return 1
 
     if not secrets.supabase_secret_key():
@@ -1571,8 +1577,8 @@ def _backfill_from_supabase(
                 rows, load_prior_enrichment_from_supabase(safe_id)
             )
             all_to_enrich.extend(to_enrich)
-        estimate_enrichment_cost(client, all_to_enrich, batch=use_batch)
-        return 0
+        estimate = estimate_enrichment_cost(client, all_to_enrich, batch=use_batch)
+        return 1 if estimate["est_cost_usd"] is None else 0
 
     remaining = limit  # None = no cap; otherwise stop once this many lots enriched
     all_rows = []
