@@ -89,5 +89,5 @@ jobs:
             fi
             args+=(--limit "$GOONERS_ENRICH_LIMIT")
           fi
-          uv run --with openai --with requests --with pillow \
+          uv run --with openai --with requests --with pillow --with 'pydantic-settings>=2,<3' \
             python enrich.py "${args[@]}" "${safe_id_args[@]}"
