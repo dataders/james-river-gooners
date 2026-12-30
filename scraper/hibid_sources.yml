@@ -73,6 +73,7 @@ companies:
       - 801410   # January 3rd, 2027 Coin and Paper Money Auction
       - 803442   # January 10th, 2027 Weekly Stamp Auction
       - 804467   # January 17th, 2027 Stamps & Postal History Auction
+      - 806302   # January 24th, 2027 Stamps & Postal History Auction
     closed_catalog_ids:
       - 739431   # Jun 6 Sports Card & Comics
       - 739720   # Jun 7 Weekly Stamp
@@ -160,6 +161,7 @@ companies:
       - 802686   # Amelia Vintage and Antiques Gallery Auction #2
       - 804118   # Amelia Surplus Online Auction #15
       - 804126   # Cumberland Heritage Repair Shop Closeout
+      - 805889   # Amelia Surplus Online Auction #16
   - id: 149734
     slug: lorak-deals-llc
     name: "Lorak Deals LLC"
