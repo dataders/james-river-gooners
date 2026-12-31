@@ -73,6 +73,7 @@ companies:
       - 801410   # January 3rd, 2027 Coin and Paper Money Auction
       - 803442   # January 10th, 2027 Weekly Stamp Auction
       - 804467   # January 17th, 2027 Stamps & Postal History Auction
+      - 806302   # January 24th, 2027 Stamps & Postal History Auction
     closed_catalog_ids:
       - 739431   # Jun 6 Sports Card & Comics
       - 739720   # Jun 7 Weekly Stamp
@@ -117,6 +118,8 @@ companies:
       - 796061  # Coming Soon-Eclectic Norfolk Estate - The Records
       - 796455  # COMING SOON-Eclectic Norfolk Estate-The Good Stuff
       - 799490  # 12/9/26 Chesterfield Collectibles Auction
+      - 806483  # 1/8/27 Eclectic Norfolk Estate - MORE Fabulous Rec
+      - 806487  # 1/13/27 Eclectic Norfolk Estate - The Band/Concert
   - id: 132962
     slug: patriot-auction-company
     name: "Patriot Auction Company"
@@ -160,6 +163,7 @@ companies:
       - 802686   # Amelia Vintage and Antiques Gallery Auction #2
       - 804118   # Amelia Surplus Online Auction #15
       - 804126   # Cumberland Heritage Repair Shop Closeout
+      - 805889   # Amelia Surplus Online Auction #16
   - id: 149734
     slug: lorak-deals-llc
     name: "Lorak Deals LLC"
